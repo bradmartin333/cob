@@ -9,6 +9,7 @@ import os
 import threading
 import urllib.parse
 import urllib.request
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -18,6 +19,7 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", ROOT / "data"))
 STAPLES = ROOT / "staples.json"
 SAVED = DATA_DIR / "saved.json"
 PHOTOS = DATA_DIR / "photo_cache.json"
+SNIPPETS = DATA_DIR / "snippets.json"
 OFF_URL = "https://search.openfoodfacts.org/search"
 USER_AGENT = "cob-groceries/0.1 (personal household tool)"
 
@@ -108,6 +110,34 @@ def photo_for(query, brand=""):
     return generic or {"url": None, "exact": False}
 
 
+def clean_snippet(data, base=None):
+    """Validate a snippet: label and value required, tags a list or comma string."""
+    item = dict(base or {})
+    for f in ("label", "value"):
+        item[f] = str(data.get(f, item.get(f, "")) or "").strip()[:500]
+    if not item["label"] or not item["value"]:
+        return None
+    tags = data.get("tags", item.get("tags", []))
+    if isinstance(tags, str):
+        tags = tags.split(",")
+    seen = []
+    for t in tags if isinstance(tags, list) else []:
+        t = str(t).strip().lower()[:30]
+        if t and t not in seen:
+            seen.append(t)
+    item["tags"] = seen[:10]
+    item["pinned"] = bool(data.get("pinned", item.get("pinned", False)))
+    return item
+
+
+def snippet_id(path):
+    """'/api/snippets/abc' -> 'abc'; '' for the collection; None if not a snippets route."""
+    if path == "/api/snippets":
+        return ""
+    prefix = "/api/snippets/"
+    return urllib.parse.unquote(path[len(prefix):]) if path.startswith(prefix) else None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "cob/0.1"
 
@@ -132,6 +162,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urllib.parse.urlparse(self.path)
         qs = urllib.parse.parse_qs(url.query)
+        if url.path == "/api/snippets":
+            with lock:
+                return self.send_json(read_json(SNIPPETS, []))
         if url.path == "/api/staples":
             return self.send_json(read_json(STAPLES, []))
         if url.path == "/api/saved":
@@ -153,7 +186,36 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(results)
         self.serve_static(url.path)
 
+    def write_snippet(self, item_id):
+        """Create (item_id empty) or update one snippet."""
+        data = self.read_body()
+        if not isinstance(data, dict):
+            return self.send_json({"error": "bad json"}, 400)
+        with lock:
+            items = read_json(SNIPPETS, [])
+            old = next((i for i in items if i["id"] == item_id), None) if item_id else None
+            if item_id and not old:
+                return self.send_json({"error": "not found"}, 404)
+            item = clean_snippet(data, old)
+            if not item:
+                return self.send_json({"error": "need label and value"}, 400)
+            if old:
+                items = [item if i["id"] == item_id else i for i in items]
+            else:
+                item["id"] = uuid.uuid4().hex[:12]
+                items.append(item)
+            write_json(SNIPPETS, items)
+        self.send_json(item, 200 if old else 201)
+
+    def do_PUT(self):
+        item_id = snippet_id(self.path)
+        if not item_id:
+            return self.send_json({"error": "not found"}, 404)
+        self.write_snippet(item_id)
+
     def do_POST(self):
+        if snippet_id(self.path) == "":
+            return self.write_snippet("")
         if self.path != "/api/saved":
             return self.send_json({"error": "not found"}, 404)
         item = self.read_body()
@@ -167,6 +229,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(keep, 201)
 
     def do_DELETE(self):
+        item_id = snippet_id(self.path)
+        if item_id:
+            with lock:
+                write_json(SNIPPETS, [i for i in read_json(SNIPPETS, []) if i["id"] != item_id])
+            return self.send_json({"ok": True})
         prefix = "/api/saved/"
         if not self.path.startswith(prefix):
             return self.send_json({"error": "not found"}, 404)

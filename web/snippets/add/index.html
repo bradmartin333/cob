@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add snippet</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <form class="add" id="add">
+      <div class="row">
+        <input id="label" placeholder="Label (e.g. Home address)" required maxlength="500" autofocus>
+        <input id="tags" placeholder="Tags (home, phone)">
+      </div>
+      <textarea id="value" rows="3" placeholder="Text to copy" required maxlength="500"></textarea>
+      <div class="row">
+        <a class="btn" href="/snippets/">Cancel</a>
+        <button type="submit" class="primary">Save</button>
+      </div>
+      <div id="error" class="empty" hidden></div>
+    </form>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const label = new URLSearchParams(location.search).get("label");
+    if (label) {
+      $("label").value = label;
+      $("value").focus();
+    }
+    $("add").onsubmit = async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/snippets", {
+        method: "POST",
+        body: JSON.stringify({ label: $("label").value, value: $("value").value, tags: $("tags").value }),
+      });
+      if (res.ok) return (location.href = "/snippets/");
+      $("error").hidden = false;
+      $("error").textContent = "Couldn't save: " + ((await res.json().catch(() => ({}))).error || res.statusText);
+    };
+  </script>
+</body>
+</html>

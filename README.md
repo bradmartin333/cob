@@ -12,6 +12,10 @@ A landing page for small tools for two. Plain site plus a tiny Python API in one
 
 Edit `staples.json` to add or change staples.
 
+### Copy & paste (`/snippets/`)
+- Labelled snippets (address, phone numbers, etc.) with tags and a search box. One tap copies the value. Pinned ones sort first.
+- Stored in `DATA_DIR/snippets.json`. It is plain text with no login, so don't keep passwords or card numbers here.
+
 ## Run locally
 
     DATA_DIR=./data python3 server.py     # http://localhost:8000
@@ -52,3 +56,4 @@ networks:
 ```
 
 There is no login, so keep it behind your tailnet or an auth middleware rather than public.
+
