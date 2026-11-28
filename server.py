@@ -255,6 +255,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", f"{ctype}; charset=utf-8" if ctype.startswith("text/") or ctype.endswith("javascript") else ctype)
         self.send_header("Content-Length", str(len(body)))
+        # No validators are sent, so without this browsers/proxies heuristically
+        # cache style.css and keep serving a stale copy after a redeploy.
+        self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         self.wfile.write(body)
 
