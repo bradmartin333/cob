@@ -25,35 +25,13 @@ Edit `staples.json` to add or change staples.
     docker build -t cob .
     docker run -p 8000:8000 -v cob-data:/data cob
 
-## Homelab (Traefik)
+## Homelab (tailnet only)
 
-Add `cob/docker-compose.yml` to the homelab include list, using the same labels as your other services:
+cob has no login, so it is not public. In the homelab repo (`cob/docker-compose.yml`) it has no Traefik router and no Cloudflare tunnel route. The port is published on the tailnet IP only:
 
-```yaml
-services:
-  cob:
-    build: https://github.com/bradmartin333/cob.git#main   # or a local path
-    image: cob:local
-    container_name: cob
-    restart: unless-stopped
-    security_opt: [no-new-privileges:true]
-    volumes:
-      - cob-data:/data
-    networks: [proxy]
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=proxy"
-      - "traefik.http.routers.cob.rule=Host(`${COB_DOMAIN}`)"
-      - "traefik.http.routers.cob.entrypoints=websecure"
-      - "traefik.http.routers.cob.tls=true"
-      - "traefik.http.routers.cob.tls.certresolver=cloudflare"
-      - "traefik.http.services.cob.loadbalancer.server.port=8000"
-volumes:
-  cob-data:
-networks:
-  proxy:
-    external: true
-```
+- Reach it at `http://<tailscale-ip>:8008`.
+- The image is built from this repo's GitHub `main` branch (override with `COB_BRANCH`). `scripts/redeploy.sh` rebuilds it on each run. Watchtower is disabled for it because it can't rebuild a build context.
+- Data lives in `/srv/docker-data/cob`, which the homelab backup covers. The image runs as uid 10001, so run `sudo chown 10001:10001 /srv/docker-data/cob`.
+- The compose file needs `TAILSCALE_IP` set in the homelab root `.env`.
 
-There is no login, so keep it behind your tailnet or an auth middleware rather than public.
-
+If you ever expose it publicly, put an auth middleware in front of it first.
