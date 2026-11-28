@@ -1,10 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#006aa7"/>
-  <rect x="22" y="8" width="20" height="48" rx="10" fill="#fecc02"/>
-  <g fill="#c99a00">
-    <circle cx="27" cy="18" r="2.5"/><circle cx="37" cy="18" r="2.5"/>
-    <circle cx="27" cy="28" r="2.5"/><circle cx="37" cy="28" r="2.5"/>
-    <circle cx="27" cy="38" r="2.5"/><circle cx="37" cy="38" r="2.5"/>
-    <circle cx="27" cy="48" r="2.5"/><circle cx="37" cy="48" r="2.5"/>
-  </g>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a8fd1"/>
+      <stop offset="1" stop-color="#004a78"/>
+    </linearGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe066"/>
+      <stop offset="1" stop-color="#f5b800"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <path d="M32 52 L14.5 34.5 C8 28 8 18 15 14 C21 10.5 28 13 32 19 C36 13 43 10.5 49 14 C56 18 56 28 49.5 34.5 Z" fill="url(#heart)"/>
 </svg>
