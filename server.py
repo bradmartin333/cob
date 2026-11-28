@@ -3,6 +3,7 @@
 Serves ./web as static files and a small JSON API for the groceries tool.
 Standard library only, so the container needs no pip install.
 """
+import hashlib
 import json
 import mimetypes
 import os
@@ -251,6 +252,12 @@ class Handler(BaseHTTPRequestHandler):
         if WEB not in target.parents or not target.is_file():
             return self.send_json({"error": "not found"}, 404)
         body = target.read_bytes()
+        if target.suffix == ".html":
+            # Cloudflare caches .css by extension and ignores redeploys, so tag
+            # the stylesheet URL with a content hash: new CSS => new URL.
+            css = (WEB / "style.css").read_bytes()
+            v = hashlib.sha1(css).hexdigest()[:10]
+            body = body.replace(b'href="/style.css"', f'href="/style.css?v={v}"'.encode())
         ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         self.send_response(200)
         self.send_header("Content-Type", f"{ctype}; charset=utf-8" if ctype.startswith("text/") or ctype.endswith("javascript") else ctype)
