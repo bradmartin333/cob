@@ -64,7 +64,7 @@ function card(item) {
   body.append(h);
   if (item.en) { const p = document.createElement("div"); p.className = "en"; p.textContent = item.en; body.append(p); }
   if (item.brand) { const p = document.createElement("div"); p.className = "brand"; p.textContent = item.brand; body.append(p); }
-  if (item.why) { const p = document.createElement("p"); p.className = "why"; p.textContent = item.why; body.append(p); }
+  if (item.why) { const p = document.createElement("p"); p.className = "why"; p.textContent = item.why; p.onclick = () => p.classList.toggle("open"); body.append(p); }
   const btn = document.createElement("button");
   const refresh = () => { btn.className = isSaved(item.id) ? "on" : ""; btn.textContent = isSaved(item.id) ? "Saved ✓" : "Save"; };
   refresh();
