@@ -63,12 +63,12 @@ function card(item) {
   h.textContent = item.sv;
   body.append(h);
   if (item.en) { const p = document.createElement("div"); p.className = "en"; p.textContent = item.en; body.append(p); }
-  if (item.brand) { const p = document.createElement("div"); p.className = "brand"; p.textContent = "Look for: " + item.brand; body.append(p); }
+  if (item.brand) { const p = document.createElement("div"); p.className = "brand"; p.textContent = item.brand; body.append(p); }
   if (item.why) { const p = document.createElement("p"); p.className = "why"; p.textContent = item.why; body.append(p); }
   const btn = document.createElement("button");
-  const refresh = () => { btn.className = isSaved(item.id) ? "on" : ""; btn.textContent = isSaved(item.id) ? "Saved ✓ (tap to remove)" : "Save"; };
+  const refresh = () => { btn.className = isSaved(item.id) ? "on" : ""; btn.textContent = isSaved(item.id) ? "Saved ✓" : "Save"; };
   refresh();
-  btn.onclick = () => (isSaved(item.id) ? unsave(item.id) : save(item));
+  btn.onclick = () => (isSaved(item.id) ? unsave(item.id) : save(item)).then(refresh);
   body.append(btn);
   el.append(photo, body);
   loadPhoto(item, photo);
@@ -99,14 +99,31 @@ function render() {
     $("chips").append(b);
   }
 
+  const w = $("wider");
+  w.replaceChildren();
+  if (state.view === "all" && state.wider) {
+    w.append(`Results from Open Food Facts `);
+    const b = document.createElement("button");
+    b.textContent = "Back to staples";
+    b.onclick = () => { state.wider = null; render(); };
+    w.append(b);
+  } else if (state.view === "all" && q) {
+    const b = document.createElement("button");
+    b.className = "primary";
+    b.textContent = `Search all products for “${$("q").value.trim()}”`;
+    b.onclick = () => $("search-form").requestSubmit();
+    w.append(b);
+  }
+  w.hidden = !w.childNodes.length;
+
   const status = $("status");
   status.hidden = items.length > 0;
-  status.textContent = state.view === "saved" ? "Nothing saved yet. Tap Save on any item." : "No matches. Try “Search wider”.";
+  status.textContent = state.view === "saved" ? "Nothing saved yet. Tap Save on any item." : "No matching staples.";
   $("grid").replaceChildren(...items.map(card));
 }
 
-$("tab-all").onclick = () => { state.view = "all"; render(); };
-$("tab-saved").onclick = () => { state.view = "saved"; render(); };
+$("tab-all").onclick = () => { state.view = "all"; render(); scrollTo(0, 0); };
+$("tab-saved").onclick = () => { state.view = "saved"; render(); scrollTo(0, 0); };
 $("q").oninput = () => { state.wider = null; render(); };
 
 $("search-form").onsubmit = async (e) => {
@@ -116,7 +133,8 @@ $("search-form").onsubmit = async (e) => {
   state.view = "all";
   const status = $("status");
   status.hidden = false;
-  status.textContent = "Searching Open Food Facts…";
+  status.textContent = "Searching…";
+  $("grid").replaceChildren();
   try {
     const rows = await api("/api/search?q=" + encodeURIComponent(q));
     state.wider = rows.filter((r) => r.name).map((r) => ({
