@@ -66,7 +66,7 @@ function card(item) {
     }
     setTimeout(() => { copy.textContent = "Copy"; }, 1500);
   };
-  const icon = (text, label, onclick) => el("button", { className: "icon", textContent: text, title: label, ariaLabel: label, onclick });
+  const icon = (text, label, onclick) => el("button", { className: "icon" + (text === "★" ? " pinned" : ""), textContent: text, title: label, ariaLabel: label, onclick });
   return el("article", { className: "card snippet" },
     el("div", { className: "head" },
       el("h3", { textContent: item.label }),
