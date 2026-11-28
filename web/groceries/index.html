@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swedish groceries</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <p><a href="/">&larr; cob</a></p>
+    <h1>Swedish groceries</h1>
+    <p class="sub">What Swedes actually put in the basket, why, and what it looks like on the shelf.</p>
+
+    <div class="tabs">
+      <button id="tab-all" aria-pressed="true">Staples</button>
+      <button id="tab-saved" aria-pressed="false">Saved (<span id="saved-count">0</span>)</button>
+    </div>
+
+    <form class="bar" id="search-form">
+      <input id="q" type="search" placeholder="Filter, or search for anything (e.g. knäckebröd, cheese)" autocomplete="off">
+      <button type="submit" class="primary">Search wider</button>
+    </form>
+    <div class="chips" id="chips"></div>
+
+    <div id="status" class="empty" hidden></div>
+    <div class="grid" id="grid"></div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
